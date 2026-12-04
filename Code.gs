@@ -105,6 +105,10 @@ function doGet(e) {
     return json_({ versions });
   }
 
+  if (p.action === 'getTpass') {
+    return json_(readTpass_());
+  }
+
   if (p.action === 'getSheets') {
     const names = SpreadsheetApp.getActiveSpreadsheet().getSheets()
       .map(s => s.getName()).filter(n => /^\d{4}\/\d{1,2}月$/.test(n));
@@ -153,6 +157,10 @@ function doPost(e) {
   const body = JSON.parse(e.postData.contents);
   if (!checkToken_(body.token)) return json_({ error: 'unauthorized' });
   const data = typeof body.data === 'string' ? JSON.parse(body.data) : (body.data || {});
+
+  if (body.action === 'saveTpass') {
+    return json_(saveTpass_(data));
+  }
 
   if (body.action === 'addAccount' || body.action === 'updateAccount' || body.action === 'deleteAccount') {
     const res = handleAccount_(body.action, body, data);
@@ -337,4 +345,83 @@ function getAllRecords_() {
     });
   });
   return out;
+}
+
+
+// ── Tpass 搭乘紀錄（火車時刻網站的 Tpass 頁面同步用）──────────────
+// 分頁「Tpass搭乘」：編號、日期、出發站代碼、到達站代碼、出發站、到達站、票價
+// 分頁「Tpass期數」：編號、啟用日、月票價格
+// 票價設定（各路線票價、車種）與最後更新時間存在指令碼屬性
+const TPASS_TRIPS = 'Tpass搭乘';
+const TPASS_PERIODS = 'Tpass期數';
+const TRIP_HEADERS = ['編號', '日期', '出發站代碼', '到達站代碼', '出發站', '到達站', '票價'];
+const PERIOD_HEADERS = ['編號', '啟用日', '月票價格'];
+
+function tpassSheet_(name, headers) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sh.getRange('A:D').setNumberFormat('@');   // 編號、日期、站號都當文字，避免被轉成數字或日期
+  }
+  return sh;
+}
+
+function readTpass_() {
+  const props = PropertiesService.getScriptProperties();
+  const updatedAt = Number(props.getProperty('tpass:updatedAt') || 0);
+  let settings = {};
+  try { settings = JSON.parse(props.getProperty('tpass:settings') || '{}'); } catch (e) { settings = {}; }
+  const trips = [];
+  const tv = tpassSheet_(TPASS_TRIPS, TRIP_HEADERS).getDataRange().getValues();
+  for (let i = 1; i < tv.length; i++) {
+    const r = tv[i];
+    if (!r[0]) continue;
+    const t = { id: String(r[0]), date: fmtDate_(r[1]), from: String(r[2]), to: String(r[3]) };
+    if (r[6] !== '' && r[6] !== null) t.fare = Number(r[6]);
+    trips.push(t);
+  }
+  const periods = [];
+  const pv = tpassSheet_(TPASS_PERIODS, PERIOD_HEADERS).getDataRange().getValues();
+  for (let i = 1; i < pv.length; i++) {
+    const r = pv[i];
+    if (!r[0]) continue;
+    periods.push({ id: String(r[0]), start: fmtDate_(r[1]), price: r[2] === '' ? '' : Number(r[2]) });
+  }
+  return { updatedAt, data: { trips, periods, fares: settings.fares || {}, fareType: settings.fareType || '' } };
+}
+
+// 整份覆寫：前端送來完整資料（資料量小，一次寫入最簡單也最不會不同步）
+function saveTpass_(d) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const trips = Array.isArray(d.trips) ? d.trips : [];
+    const periods = Array.isArray(d.periods) ? d.periods : [];
+    const names = d.names || {};
+    const tsh = tpassSheet_(TPASS_TRIPS, TRIP_HEADERS);
+    const psh = tpassSheet_(TPASS_PERIODS, PERIOD_HEADERS);
+    if (tsh.getLastRow() > 1) tsh.getRange(2, 1, tsh.getLastRow() - 1, TRIP_HEADERS.length).clearContent();
+    if (psh.getLastRow() > 1) psh.getRange(2, 1, psh.getLastRow() - 1, PERIOD_HEADERS.length).clearContent();
+    const trows = trips.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map(t => [
+      String(t.id), String(t.date), String(t.from), String(t.to),
+      names[t.from] || '', names[t.to] || '', typeof t.fare === 'number' ? t.fare : ''
+    ]);
+    if (trows.length) tsh.getRange(2, 1, trows.length, TRIP_HEADERS.length).setValues(trows);
+    const prows = periods.map(p => [String(p.id), String(p.start), p.price === '' || p.price === undefined ? '' : Number(p.price)]);
+    if (prows.length) psh.getRange(2, 1, prows.length, PERIOD_HEADERS.length).setValues(prows);
+    const updatedAt = Date.now();
+    const props = PropertiesService.getScriptProperties();
+    props.setProperty('tpass:settings', JSON.stringify({ fares: d.fares || {}, fareType: d.fareType || '' }));
+    props.setProperty('tpass:updatedAt', String(updatedAt));
+    return { ok: true, updatedAt };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function fmtDate_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Taipei', 'yyyy-MM-dd');
+  return String(v || '');
 }
