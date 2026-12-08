@@ -184,7 +184,15 @@ function hmData() {
     cashTotal = nonStock.reduce((s, [, v]) => s + v, 0);
     accBal = nonStock.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4);
   }
-  return { recs, inc, exp, cats, incCats, todayCount, latest, biggest, isNow, prevSame, prevTotal, prevSheet, stockBal, divYear, count: recs.length, xfers, xferTotal, routes, latestXfer, accBal, cashTotal };
+  // 存錢樹：現金與銀行帳戶的合計（不含股票、信用卡），和上個月底比較
+  let savings = null, savingsPrev = null;
+  if (allLoaded && accounts.length) {
+    const sumBank = b => Object.entries(b).filter(([n]) => isBankAcc(n)).reduce((s, [, v]) => s + v, 0);
+    savings = sumBank(balancesAsOf(today));
+    const d0 = new Date(today.slice(0, 7) + '-01T00:00:00'); d0.setDate(0);
+    savingsPrev = sumBank(balancesAsOf(`${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`));
+  }
+  return { recs, inc, exp, cats, incCats, todayCount, latest, biggest, isNow, prevSame, prevTotal, prevSheet, stockBal, divYear, count: recs.length, xfers, xferTotal, routes, latestXfer, accBal, cashTotal, savings, savingsPrev };
 }
 
 // ── 台詞 ────────────────────────────────────────────────────
@@ -748,7 +756,7 @@ function hmDrawBuilding(d) {
   // 屋頂：屋簷、招牌（含燈泡）、天線、太陽能板、水塔
   P.push(`<rect x="20" y="${TOP - 34}" width="960" height="40" rx="10" fill="#b98a5c"/><rect x="20" y="${TOP - 34}" width="960" height="8" rx="4" fill="#d9b48a"/>
     <g transform="translate(60 ${TOP - 34})"><rect x="30" y="-46" width="10" height="46" fill="#9aa8b6"/><rect x="110" y="-46" width="10" height="46" fill="#9aa8b6"/><path d="M0 -44 L28 -84 H152 L124 -44 Z" fill="#3f5f94"/><path d="M41 -84 L13 -44 M72 -84 L44 -44 M103 -84 L75 -44 M134 -84 L106 -44 M14 -64 H138" stroke="#9fc0ea" stroke-width="2"/><path d="M30 -82 L22 -70" stroke="#fff" stroke-width="3" opacity=".5"/></g>
-    <g transform="translate(860 ${TOP - 34})"><rect x="-4" y="-120" width="8" height="120" fill="#7d8a99"/><path d="M-22 -96 h44 M-16 -76 h32" stroke="#7d8a99" stroke-width="4" stroke-linecap="round"/><circle class="hb-blink" cy="-126" r="8" fill="#ef5f7a"/></g>
+    <g transform="translate(955 ${TOP - 34})"><rect x="-4" y="-120" width="8" height="120" fill="#7d8a99"/><path d="M-22 -96 h44 M-16 -76 h32" stroke="#7d8a99" stroke-width="4" stroke-linecap="round"/><circle class="hb-blink" cy="-126" r="8" fill="#ef5f7a"/></g>
     <g transform="translate(240 ${TOP - 34})"><rect x="-30" y="-56" width="60" height="50" rx="10" fill="#9fd0f0"/><rect x="-30" y="-56" width="60" height="12" rx="6" fill="#7fb6f0"/><path d="M-22 -36 h44 M-22 -24 h44" stroke="#7fb6f0" stroke-width="2"/><rect x="-24" y="-6" width="6" height="6" fill="#7d8a99"/><rect x="18" y="-6" width="6" height="6" fill="#7d8a99"/></g>
     <rect x="300" y="${TOP - 104}" width="460" height="64" rx="16" fill="#fff" stroke="#7fd6d8" stroke-width="6"/>
     <rect x="312" y="${TOP - 94}" width="436" height="44" rx="10" fill="none" stroke="#c9eeee" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
@@ -756,6 +764,9 @@ function hmDrawBuilding(d) {
     <path d="M360 ${TOP - 40} v6 M700 ${TOP - 40} v6" stroke="#9aa8b6" stroke-width="6"/>
     ${night ? `<ellipse cx="530" cy="${TOP - 72}" rx="250" ry="44" fill="#bff3f3" opacity=".18"/>` : ''}
     ${wx === 'snow' ? `<path d="M20 ${TOP - 30} q20 -14 40 -2 q30 -16 60 0 q40 -14 80 0 q50 -16 100 0 q60 -12 120 0 q60 -16 120 0 q60 -14 120 0 q60 -14 120 0 q60 -12 100 0 q40 -10 80 2 v8 H20 Z" fill="#fff"/>` : ''}`);
+  // 屋頂花園：存錢樹
+  P.push(hmTreeSvg(HM_TREE_X, TOP - 34, d, night, wx));
+  hmPlaceTreeHit(TOP - 34);
   // 外牆
   P.push(`<rect x="20" y="${TOP}" width="960" height="${BOT - TOP}" fill="#e6d3bd"/>`);
   // 各樓層：牆、腰板、地板、樓板、天花燈、樓層牌
@@ -1095,8 +1106,9 @@ function hmWxLayer(wx, TOP, BOT) {
 }
 function hmBuildScene() {
   const box = $('hmScene');
-  box.innerHTML = `<div class="hm-room"></div><div class="hm-lift"><div class="hm-lift-doors"><i></i><i></i></div><span id="hmLiftInd" class="hm-lift-ind">1F</span></div>`;
+  box.innerHTML = `<div class="hm-room"></div><button type="button" class="hm-tree-hit" aria-label="存錢樹"></button><div class="hm-tree-tip" id="hmTreeTip"></div><div class="hm-lift"><div class="hm-lift-doors"><i></i><i></i></div><span id="hmLiftInd" class="hm-lift-ind">1F</span></div>`;
   box.style.aspectRatio = `${HM_W} / ${HM_H}`;
+  box.querySelector('.hm-tree-hit').addEventListener('click', e => { e.stopPropagation(); hmShowTreeTip(); });
   hmLift.el = box.querySelector('.hm-lift');
   hmLift.el.style.height = (170 / HM_H * 100) + '%';
   hmLift.doorEl = box.querySelector('.hm-lift-doors');
@@ -1403,4 +1415,81 @@ function renderHome() {
       plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => `${c.dataset.label}：${money(c.raw)}` } } },
       scales: { y: { ticks: { callback: v => hmShortMoney(v) } } } },
   });
+}
+
+
+// ── 屋頂花園：存錢樹 ─────────────────────────────────────────
+// 樹的大小 = 現金與銀行的積蓄（不含股票）；樹的狀態 = 這個月比上個月底多或少
+const HM_TREE_X = 845;
+const HM_TREE_STAGES = [[0, '種子'], [1e4, '發芽'], [5e4, '小苗'], [1e5, '小樹'], [3e5, '大樹'], [5e5, '開花'], [1e6, '結果']];
+function hmTreeStage(v) { let i = 0; HM_TREE_STAGES.forEach(([t], k) => { if (v >= t) i = k; }); return i; }
+function hmTreeMood(d) {
+  if (d.savings == null || d.savingsPrev == null) return 0;
+  const diff = d.savings - d.savingsPrev;
+  return diff >= 1000 ? 1 : diff <= -1000 ? -1 : 0;
+}
+function hmTreeSvg(x, base, d, night, wx) {
+  if (d.savings == null) return '';
+  const stage = hmTreeStage(d.savings), mood = hmTreeMood(d);
+  const leaf = night ? ['#2f6b46', '#3b7d53', '#468a5e'] : mood < 0 ? ['#8ea95a', '#a2ba6a', '#b4c97c'] : ['#3fa864', '#5cc07d', '#7fd39a'];
+  const soil = base - 40;
+  const g = [];
+  // 花盆
+  g.push(`<rect x="${x - 58}" y="${base - 34}" width="116" height="34" rx="6" fill="#c98b5a"/><rect x="${x - 62}" y="${base - 42}" width="124" height="12" rx="6" fill="#a8703f"/><ellipse cx="${x}" cy="${soil}" rx="52" ry="6" fill="#6b4a2f"/>
+    <path d="M${x - 40} ${base - 20} h80" stroke="#b0784a" stroke-width="3" opacity=".6"/>`);
+  if (stage === 0) {
+    g.push(`<ellipse cx="${x}" cy="${soil - 4}" rx="16" ry="8" fill="#7a5535"/><ellipse cx="${x + 2}" cy="${soil - 11}" rx="6" ry="4" fill="#c9a26b"/>`);
+  } else if (stage <= 2) {
+    const h = stage === 1 ? 30 : 60, bend = mood < 0 ? 10 : 0, top = soil - h;
+    g.push(`<path d="M${x} ${soil} q${bend / 2} ${-h / 2} ${bend} ${-h}" stroke="#4f8a36" stroke-width="5" fill="none" stroke-linecap="round"/>`);
+    const droop = mood < 0 ? 25 : 0;
+    const lf = (cx, cy, rot, k = 1) => `<ellipse cx="${cx}" cy="${cy}" rx="${16 * k}" ry="${8 * k}" fill="${leaf[1]}" transform="rotate(${rot} ${cx} ${cy})"/>`;
+    g.push(lf(x + bend - 14, top + 2, -30 + droop), lf(x + bend + 14, top + 2, 30 - droop));
+    if (stage === 2) g.push(lf(x + bend / 2 - 15, top + 30, -20 + droop, .85), lf(x + bend / 2 + 15, top + 24, 20 - droop, .85));
+  } else {
+    const th = [0, 0, 0, 80, 115, 128, 138][stage], r = [0, 0, 0, 48, 66, 74, 80][stage];
+    const top = soil - th;
+    g.push(`<path d="M${x - 10} ${soil} q4 ${-th / 2} 6 ${-th} h8 q2 ${th / 2} 6 ${th} Z" fill="#8a5a36"/>
+      <path d="M${x} ${top + th * .45} l-26 -22 M${x + 2} ${top + th * .3} l24 -20" stroke="#8a5a36" stroke-width="6" stroke-linecap="round"/>`);
+    const cy = top - r * .35;
+    g.push(`<g fill="${leaf[0]}"><circle cx="${x - r * .62}" cy="${cy + r * .25}" r="${r * .68}"/><circle cx="${x + r * .62}" cy="${cy + r * .25}" r="${r * .68}"/></g>
+      <circle cx="${x}" cy="${cy}" r="${r}" fill="${leaf[1]}"/><circle cx="${x - r * .2}" cy="${cy - r * .62}" r="${r * .6}" fill="${leaf[2]}"/>
+      <circle cx="${x - r * .35}" cy="${cy - r * .3}" r="${r * .22}" fill="#fff" opacity=".18"/>`);
+    const spots = [[-.55, .1], [.45, -.2], [-.1, -.75], [.7, .35], [-.75, .45], [.15, .3], [.35, -.65], [-.4, -.4]];
+    if (stage >= 5 && mood >= 0) g.push(spots.map(([a, b]) => `<g transform="translate(${x + a * r} ${cy + b * r})">${[0, 72, 144, 216, 288].map(t => `<circle cx="${4 * Math.cos(t * Math.PI / 180)}" cy="${4 * Math.sin(t * Math.PI / 180)}" r="3.4" fill="${night ? '#c98aa0' : '#ffb3c8'}"/>`).join('')}<circle r="2.4" fill="#ffd66b"/></g>`).join(''));
+    if (stage >= 6) g.push(spots.slice(0, 6).map(([a, b], i) => `<g transform="translate(${x + a * r * .85 + 6} ${cy + b * r * .85 + 10})"><circle r="8" fill="url(#hbGold)" stroke="#c48a1c" stroke-width="1.5"/><text y="3.5" font-size="10" font-weight="800" text-anchor="middle" fill="#9a6a10">$</text></g>`).join(''));
+    if (wx === 'snow') g.push(`<g fill="#fff"><ellipse cx="${x}" cy="${cy - r * .9}" rx="${r * .55}" ry="${r * .16}"/><ellipse cx="${x - r * .7}" cy="${cy - r * .2}" rx="${r * .35}" ry="${r * .12}"/><ellipse cx="${x + r * .75}" cy="${cy - r * .15}" rx="${r * .3}" ry="${r * .1}"/></g>`);
+  }
+  // 這個月有存到錢：冒出新芽和閃光；這個月變少：掉幾片枯葉
+  if (mood > 0 && stage >= 1) g.push(`<g class="hb-tree-spark" fill="#fff6a8"><path d="M${x + 52} ${soil - 70} l4 -12 l4 12 l12 4 l-12 4 l-4 12 l-4 -12 l-12 -4 Z"/><path d="M${x - 58} ${soil - 40} l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 Z"/></g>`);
+  if (mood < 0) g.push([[-80, -6, 30], [-70, -2, -20], [72, -4, 50]].map(([dx, dy, rot]) => `<ellipse cx="${x + dx}" cy="${base + dy}" rx="9" ry="4.5" fill="#b8894a" transform="rotate(${rot} ${x + dx} ${base + dy})"/>`).join(''));
+  return `<g class="hb-tree">${g.join('')}</g>`;
+}
+function hmPlaceTreeHit(base) {
+  const hit = document.querySelector('#hmScene .hm-tree-hit');
+  if (!hit) return;
+  const top = base - 280;
+  Object.assign(hit.style, { left: ((HM_TREE_X - 85) / HM_W * 100) + '%', top: (top / HM_H * 100) + '%', width: (170 / HM_W * 100) + '%', height: ((base - top) / HM_H * 100) + '%' });
+  const tip = document.getElementById('hmTreeTip');
+  if (tip) Object.assign(tip.style, { right: ((HM_W - HM_TREE_X - 60) / HM_W * 100) + '%', top: ((base + 10) / HM_H * 100) + '%' });
+}
+function hmTreeInfo(d) {
+  if (d.savings == null) return '🌱 存錢樹：帳戶資料還在載入…';
+  const stage = hmTreeStage(d.savings), name = HM_TREE_STAGES[stage][1];
+  const next = HM_TREE_STAGES[stage + 1];
+  const diff = d.savingsPrev == null ? null : d.savings - d.savingsPrev;
+  const lines = [`🌳 <b>存錢樹：${name}</b>`, `現金與銀行 ${money(d.savings)}`];
+  if (diff != null) lines.push(Math.abs(diff) < 1000 ? `這個月 ${diff >= 0 ? '+' : '−'}${money(Math.abs(diff))}（持平）` : diff > 0 ? `這個月 +${money(diff)} 🌱 長新芽了` : `這個月 −${money(-diff)} 🍂 掉了幾片葉子`);
+  const verb = { '發芽': '發芽', '小苗': '長成小苗', '小樹': '長成小樹', '大樹': '長成大樹', '開花': '開花', '結果': '結出金果實' };
+  lines.push(next ? `再存 ${money(next[0] - d.savings)} 就會${verb[next[1]]}` : '已經結出金果實了 🏆');
+  return lines.join('<br>');
+}
+let hmTreeTipT = 0;
+function hmShowTreeTip() {
+  const tip = document.getElementById('hmTreeTip');
+  if (!tip || !hmData_) return;
+  tip.innerHTML = hmTreeInfo(hmData_);
+  tip.classList.add('show');
+  clearTimeout(hmTreeTipT);
+  hmTreeTipT = setTimeout(() => tip.classList.remove('show'), 4500);
 }

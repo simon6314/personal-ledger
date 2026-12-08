@@ -566,3 +566,11 @@ main { position: relative; z-index: 1; }
 
 /* 夜晚熄燈：角色、電梯跟著變暗（對話框維持清楚） */
 .lights-off .hm-actor .hm-fig, .lights-off .hm-lift { filter: brightness(.5) saturate(.8); transition: filter 1s; }
+
+/* 屋頂花園：存錢樹 */
+.hm-tree-hit { position: absolute; z-index: 30; background: transparent; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hm-tree-tip { position: absolute; z-index: 9100; max-width: 62%; background: #fff; border: 1.5px solid #b9e3c6; border-radius: 12px; padding: .5em .8em; font-size: clamp(12px, 3vw, 15px); line-height: 1.5; color: #3d4a3f; box-shadow: 0 3px 10px rgba(40, 90, 60, .18); opacity: 0; transform: translateY(-4px); transition: opacity .2s, transform .2s; pointer-events: none; }
+.hm-tree-tip.show { opacity: 1; transform: none; }
+.hb-tree-spark { animation: hbTwinkle 1.6s ease-in-out infinite; }
+@keyframes hbTwinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hb-tree-spark { animation: none; } }
