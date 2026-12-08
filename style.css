@@ -558,6 +558,11 @@ main { position: relative; z-index: 1; }
 .hm-bub.edge-l { left: -10%; transform: scale(.6); transform-origin: left bottom; }
 .hm-bub.edge-l.show { transform: scale(1); }
 
-/* 下雪寒冷：角色發抖 */
-@keyframes hmShiver { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
-.hm-actor.cold .hm-fig > * { animation: hmShiver .14s linear infinite alternate; }
+/* 下雪寒冷：站著或坐著時偶爾打個冷顫（每 3 秒抖一下），走路、休息、開心時不抖，避免看起來像畫面在晃 */
+@keyframes hmShiver { 0%, 22%, 100% { transform: translateX(0); } 4% { transform: translateX(-1px); } 8% { transform: translateX(1px); } 12% { transform: translateX(-1px); } 16% { transform: translateX(1px); } }
+.hm-actor.cold:not(.walk):not(.rest):not(.happy) .hm-fig > * { animation: hmShiver 3s linear infinite; }
+.hm-actor.cold:nth-child(2n):not(.walk):not(.rest):not(.happy) .hm-fig > * { animation-delay: -1.3s; }
+.hm-actor.cold:nth-child(3n):not(.walk):not(.rest):not(.happy) .hm-fig > * { animation-delay: -2.1s; }
+
+/* 夜晚熄燈：角色、電梯跟著變暗（對話框維持清楚） */
+.lights-off .hm-actor .hm-fig, .lights-off .hm-lift { filter: brightness(.5) saturate(.8); transition: filter 1s; }

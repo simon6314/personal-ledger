@@ -764,7 +764,7 @@ function hmDrawBuilding(d) {
     P.push(`<rect x="36" y="${t + 8}" width="790" height="${fl - t - 8}" rx="8" fill="${w[0]}"/>
       <rect x="36" y="${fl - 64}" width="790" height="64" fill="${w[2]}"/><rect x="36" y="${fl - 68}" width="790" height="6" fill="#fff" opacity=".7"/>
       <rect x="36" y="${fl}" width="790" height="8" fill="${w[1]}"/><rect x="20" y="${fl + 8}" width="960" height="12" fill="#b98a5c"/><rect x="20" y="${fl + 8}" width="960" height="3" fill="#d9b48a"/>
-      ${[560, 760].map(x => `<path d="M${x} ${t + 8} v14" stroke="#9aa8b6" stroke-width="2"/><path d="M${x - 22} ${t + 36} q22 -22 44 0 Z" fill="#fff6d6" stroke="#e0c99a" stroke-width="2"/>${night ? `<ellipse cx="${x}" cy="${t + 70}" rx="70" ry="40" fill="#fff3c0" opacity=".22"/>` : ''}`).join('')}
+      ${[560, 760].map(x => `<path d="M${x} ${t + 8} v14" stroke="#9aa8b6" stroke-width="2"/><path d="M${x - 22} ${t + 36} q22 -22 44 0 Z" fill="#fff6d6" stroke="#e0c99a" stroke-width="2"/>`).join('')}
       <rect x="44" y="${t + 12}" width="${[...HM_FLOOR_NAME[f]].length * 32 + 30}" height="52" rx="26" fill="#fff" opacity=".95"/>
       <text x="${44 + ([...HM_FLOOR_NAME[f]].length * 32 + 30) / 2}" y="${t + 49}" font-size="33" font-weight="800" text-anchor="middle" fill="#6b5a4c">${HM_FLOOR_NAME[f]}</text>`);
   });
@@ -927,10 +927,10 @@ function hmDrawBuilding(d) {
     <path d="M384 ${fl - 52} h78 M498 ${fl - 52} h78" stroke="#c48a70" stroke-width="2"/><circle cx="462" cy="${fl - 35}" r="3.5" fill="#e0c07a"/><circle cx="498" cy="${fl - 35}" r="3.5" fill="#e0c07a"/>
     <rect x="444" y="${fl - 110}" width="72" height="18" rx="4" fill="url(#hbGold)"/><text x="480" y="${fl - 96}" text-anchor="middle" font-size="14" font-weight="800" fill="#6b4c1c">老 闆</text>
     ${hmMon(372, fl - 152, 74, 50, `<text x="409" y="${fl - 120}" text-anchor="middle" font-size="20" font-weight="800" fill="#7fd6d8">$</text>`, 6)}
-    <g transform="translate(570 ${fl - 92})"><rect x="-12" y="-4" width="24" height="4" rx="2" fill="#5b4a3a"/><path d="M0 -4 L-6 -30 L10 -40" stroke="#5b4a3a" stroke-width="3" fill="none"/><path d="M2 -48 l22 6 -6 14 Z" fill="#f7d36b"/>${night ? '<ellipse cx="18" cy="-20" rx="20" ry="14" fill="#fff3c0" opacity=".35"/>' : ''}</g>
+    <g transform="translate(570 ${fl - 92})"><rect x="-12" y="-4" width="24" height="4" rx="2" fill="#5b4a3a"/><path d="M0 -4 L-6 -30 L10 -40" stroke="#5b4a3a" stroke-width="3" fill="none"/><path d="M2 -48 l22 6 -6 14 Z" fill="#f7d36b"/></g>
     <path d="M520 ${fl - 96} l20 -4" stroke="#3e4a5a" stroke-width="3" stroke-linecap="round"/>
     <g transform="translate(640 ${fl})"><rect x="-4" y="-150" width="8" height="150" fill="#8a6a4f"/><ellipse cx="0" cy="-2" rx="20" ry="5" fill="#8a6a4f"/>
-      <path d="M-28 -150 h56 l-12 -40 h-32 Z" fill="#ffe8b0" stroke="#e8c98a" stroke-width="2"/>${night ? '<ellipse cx="0" cy="-120" rx="70" ry="50" fill="#fff3c0" opacity=".3"/>' : ''}</g>
+      <path d="M-28 -150 h56 l-12 -40 h-32 Z" fill="#ffe8b0" stroke="#e8c98a" stroke-width="2"/></g>
     <g transform="translate(740 ${fl})"><ellipse cx="0" cy="0" rx="84" ry="6" fill="rgba(90,70,50,.14)"/>
       <rect x="-76" y="-108" width="152" height="66" rx="26" fill="#f3a9bf"/><rect x="-84" y="-56" width="168" height="48" rx="18" fill="#f7b9cc"/>
       <rect x="-90" y="-80" width="24" height="70" rx="11" fill="#e897b0"/><rect x="66" y="-80" width="24" height="70" rx="11" fill="#e897b0"/>
@@ -1053,9 +1053,13 @@ function hmDrawBuilding(d) {
     <g><rect x="420" y="${g0 + 12}" width="120" height="8" rx="4" fill="#c99a6a"/><rect x="420" y="${g0 - 6}" width="120" height="8" rx="4" fill="#c99a6a"/><rect x="430" y="${g0 + 20}" width="8" height="14" fill="#8a6a4f"/><rect x="522" y="${g0 + 20}" width="8" height="14" fill="#8a6a4f"/></g>
     <g transform="translate(300 ${H - 4}) scale(.6)"><rect x="-4" y="-40" width="8" height="40" fill="#5b6475"/><rect x="-24" y="-80" width="48" height="40" rx="12" fill="#ef7d9a"/><rect x="-14" y="-66" width="28" height="5" rx="2" fill="#a8455d"/><text x="0" y="-48" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">帳單</text><path d="M20 -78 v-14 h10 v8 h-10" fill="#ffd66b"/></g>
     ${[200, 330, 600, 640, 820].map((x, i) => `<path d="M${x} ${H - 8} v-16" stroke="#5f9e7a" stroke-width="3"/><circle cx="${x}" cy="${H - 28}" r="7" fill="${['#f7a8c0', '#ffd66b', '#c9a0e6', '#ef7d7d', '#9fd0f0'][i]}"/><circle cx="${x}" cy="${H - 28}" r="2.6" fill="#fff6c9"/>`).join('')}`);
-  // 夜晚：整棟樓的燈光
-  if (night) P.push(`<rect x="0" y="0" width="${HM_W}" height="${HM_H}" fill="#1b2150" opacity=".08"/>`);
+  // 夜晚（23:00–06:00）大家在睡覺：室內關燈，只留戶外的夜色
+  if (night) {
+    P.push(`<rect x="20" y="${TOP}" width="960" height="${BOT - TOP + 20}" fill="#0b1030" opacity=".6"/>`);
+    P.push(`<rect x="0" y="0" width="${HM_W}" height="${HM_H}" fill="#1b2150" opacity=".08"/>`);
+  }
   if (W.dim && !night) P.push(`<rect x="0" y="0" width="${HM_W}" height="${HM_H}" fill="#3b4a6b" opacity="${W.dim}"/>`);
+  $('hmScene').classList.toggle('lights-off', night);   // 角色和電梯也跟著變暗
   $('hmScene').querySelector('.hm-room').innerHTML = `<svg viewBox="0 0 ${HM_W} ${HM_H}" preserveAspectRatio="none" aria-hidden="true">${P.join('')}</svg>`;
   hmWxLayer(wx, TOP, BOT);
 }
