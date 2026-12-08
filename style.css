@@ -574,3 +574,9 @@ main { position: relative; z-index: 1; }
 .hb-tree-spark { animation: hbTwinkle 1.6s ease-in-out infinite; }
 @keyframes hbTwinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hb-tree-spark { animation: none; } }
+
+/* Q 版貼紙感：角色加白色描邊與柔和陰影，腳下有地面影子 */
+.hm-fig img { filter: drop-shadow(1.6px 1.6px 0 #fff) drop-shadow(-1.6px -1.6px 0 #fff) drop-shadow(0 3px 3px rgba(70, 45, 25, .28)); }
+.hm-actor::before { content: ''; position: absolute; left: 22%; right: 22%; bottom: -1.5%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, rgba(70, 45, 25, .28), rgba(70, 45, 25, 0)); pointer-events: none; }
+.hm-actor.dog::before { left: 15%; right: 15%; }
+.hm-tag { box-shadow: 0 1px 3px rgba(90, 60, 40, .18); border: 1px solid rgba(230, 212, 196, .9); border-radius: 999px; padding: 0 .55em; }

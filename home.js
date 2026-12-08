@@ -646,6 +646,8 @@ async function hmIdle() {
 // ── 大樓畫面 ─────────────────────────────────────────────────
 // 畫法參考共同帳本的辦公室：粉嫩色牆面、木頭樓板、每層一扇電梯門、街道與馬路
 function hmT(s, n) { const a = [...String(s || '')]; return esc(a.length > n ? a.slice(0, n - 1).join('') + '…' : a.join('')); }
+// 家具腳下的地面影子：[中心 x, 寬度]，依樓層（讓家具看起來站在地上，不是貼在牆上）
+const HM_FLOOR_SHADOWS = { 6: [[480, 270], [735, 190], [640, 56], [65, 64]], 5: [[135, 160], [412, 230], [600, 86], [730, 170]], 4: [[412, 340], [690, 104], [786, 64]], 3: [[567, 230], [735, 140], [168, 44], [90, 56]], 2: [[330, 270], [560, 86], [730, 124], [160, 56]], 1: [[116, 136], [470, 236], [677, 176], [800, 48], [206, 56]] };
 const HM_WALL = Object.fromEntries(Object.entries({ xfer: ['#f1ecfb', '#d9cfee', '#e6def6'], stock: ['#e9f2fc', '#c9d9ec', '#dce8f6'], chart: ['#fff4e2', '#e8d2b0', '#f8e8cf'], boss: ['#fdebf1', '#efcbd8', '#f8dbe5'], book: ['#e9f6f0', '#c4e2d4', '#d9efe4'], lobby: ['#fbf3e6', '#e6cfae', '#f3e3cb'] }).map(([k, v]) => [HM_ROOM[k], v]));
 // 盆栽（同共同帳本的葉子畫法）
 function hmPlant(cx, fl, k = 1, flower = false) {
@@ -666,7 +668,8 @@ function hmWin(x, y, w, h, night, curtain) {
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="none" stroke="#fff" stroke-width="7"/>
     <path d="M${x + w / 2} ${y} v${h} M${x} ${y + h / 2} h${w}" stroke="#fff" stroke-width="5"/>
     ${night ? '' : `<path d="M${x + 14} ${y + h - 20} l26 -42 M${x + w / 2 + 14} ${y + h - 16} l18 -30" stroke="#fff" stroke-width="5" opacity=".55"/>`}
-    <rect x="${x - 10}" y="${y + h + 2}" width="${w + 20}" height="9" rx="4" fill="#e3cbb0"/>
+    <rect x="${x - 10}" y="${y + h + 2}" width="${w + 20}" height="9" rx="4" fill="#e3cbb0"/><rect x="${x - 10}" y="${y + h + 9}" width="${w + 20}" height="4" rx="2" fill="#5a3c28" opacity=".1"/>
+    ${night ? '' : `<path d="M${x} ${y + h + 12} L${x + w} ${y + h + 12} L${x + w + 70} ${y + h + 150} L${x + 50} ${y + h + 150} Z" fill="url(#hbBeam)"/>`}
     ${curtain ? `<path d="M${x - 16} ${y - 14} h34 q-6 ${h * 0.5} 6 ${h + 10} h-36 Z" fill="${curtain}"/><path d="M${x + w + 16} ${y - 14} h-34 q6 ${h * 0.5} -6 ${h + 10} h36 Z" fill="${curtain}"/>
       <rect x="${x - 24}" y="${y - 20}" width="${w + 48}" height="8" rx="4" fill="#c99a6a"/><circle cx="${x - 24}" cy="${y - 16}" r="6" fill="#b98a5c"/><circle cx="${x + w + 24}" cy="${y - 16}" r="6" fill="#b98a5c"/>` : ''}`;
 }
@@ -730,6 +733,15 @@ function hmDrawBuilding(d) {
   P.push(`<defs><linearGradient id="hbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
     <linearGradient id="hbGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d77a"/><stop offset=".5" stop-color="#e0a82e"/><stop offset="1" stop-color="#f2c75c"/></linearGradient>
     <linearGradient id="hbGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3f3fb"/><stop offset="1" stop-color="#b9dcec"/></linearGradient>
+    <linearGradient id="hbCeil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3c28" stop-opacity=".16"/><stop offset="1" stop-color="#5a3c28" stop-opacity="0"/></linearGradient>
+    <linearGradient id="hbGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3c28" stop-opacity="0"/><stop offset="1" stop-color="#5a3c28" stop-opacity=".14"/></linearGradient>
+    <linearGradient id="hbSideL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a3c28" stop-opacity=".10"/><stop offset="1" stop-color="#5a3c28" stop-opacity="0"/></linearGradient>
+    <linearGradient id="hbSideR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#5a3c28" stop-opacity=".10"/><stop offset="1" stop-color="#5a3c28" stop-opacity="0"/></linearGradient>
+    <radialGradient id="hbLamp" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#fff3c0" stop-opacity=".32"/><stop offset="1" stop-color="#fff3c0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hbBeam" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#fffbe8" stop-opacity=".42"/><stop offset="1" stop-color="#fffbe8" stop-opacity="0"/></linearGradient>
+    <pattern id="hbPaper" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="2.6" fill="#fff" opacity=".7"/><circle cx="25" cy="25" r="2.6" fill="#fff" opacity=".7"/></pattern>
+    <pattern id="hbPanel" width="66" height="64" patternUnits="userSpaceOnUse"><rect x="8" y="12" width="50" height="40" rx="6" fill="none" stroke="#fff" stroke-width="2.4" opacity=".45"/><path d="M0 0 v64" stroke="#5a3c28" stroke-width="1.4" opacity=".08"/></pattern>
+    <pattern id="hbBrick" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M0 0 h60 M0 15 h60 M30 0 v15 M0 15 v15 M60 15 v15" stroke="#c9ab8a" stroke-width="2" fill="none" opacity=".55"/></pattern>
     <clipPath id="hbTick"><rect x="50" y="${T[HM_ROOM.stock] + HM_WALL_Y + 14}" width="762" height="40" rx="6"/></clipPath></defs>
     <rect width="${HM_W}" height="${HM_H}" fill="url(#hbSky)"/>`);
   // 太陽／月亮（陰天以上就被雲遮住）、星星、彩虹
@@ -768,14 +780,21 @@ function hmDrawBuilding(d) {
   P.push(hmTreeSvg(HM_TREE_X, TOP - 34, d, night, wx));
   hmPlaceTreeHit(TOP - 34);
   // 外牆
-  P.push(`<rect x="20" y="${TOP}" width="960" height="${BOT - TOP}" fill="#e6d3bd"/>`);
+  P.push(`<rect x="20" y="${TOP}" width="960" height="${BOT - TOP}" fill="#e6d3bd"/><rect x="20" y="${TOP}" width="960" height="${BOT - TOP}" fill="url(#hbBrick)"/>`);
   // 各樓層：牆、腰板、地板、樓板、天花燈、樓層牌
   [6, 5, 4, 3, 2, 1].forEach(f => {
     const w = HM_WALL[f], fl = FL(f), t = T[f];
     P.push(`<rect x="36" y="${t + 8}" width="790" height="${fl - t - 8}" rx="8" fill="${w[0]}"/>
-      <rect x="36" y="${fl - 64}" width="790" height="64" fill="${w[2]}"/><rect x="36" y="${fl - 68}" width="790" height="6" fill="#fff" opacity=".7"/>
+      <rect x="36" y="${t + 8}" width="790" height="${fl - t - 72}" rx="8" fill="url(#hbPaper)"/>
+      <rect x="36" y="${fl - 64}" width="790" height="64" fill="${w[2]}"/><rect x="36" y="${fl - 64}" width="790" height="64" fill="url(#hbPanel)"/><rect x="36" y="${fl - 68}" width="790" height="6" fill="#fff" opacity=".7"/>
+      <rect x="36" y="${t + 8}" width="790" height="56" rx="8" fill="url(#hbCeil)"/>
+      <rect x="36" y="${fl - 26}" width="790" height="26" fill="url(#hbGround)"/>
+      <rect x="36" y="${t + 8}" width="40" height="${fl - t - 8}" fill="url(#hbSideL)"/><rect x="786" y="${t + 8}" width="40" height="${fl - t - 8}" fill="url(#hbSideR)"/>
+      ${night ? '' : [560, 760].map(x => `<ellipse cx="${x}" cy="${t + 40}" rx="120" ry="150" fill="url(#hbLamp)"/>`).join('')}
+      ${(HM_FLOOR_SHADOWS[f] || []).map(([x, w]) => `<ellipse cx="${x}" cy="${fl - 1}" rx="${w / 2 + 6}" ry="8" fill="#5a3c28" opacity=".13"/>`).join('')}
       <rect x="36" y="${fl}" width="790" height="8" fill="${w[1]}"/><rect x="20" y="${fl + 8}" width="960" height="12" fill="#b98a5c"/><rect x="20" y="${fl + 8}" width="960" height="3" fill="#d9b48a"/>
       ${[560, 760].map(x => `<path d="M${x} ${t + 8} v14" stroke="#9aa8b6" stroke-width="2"/><path d="M${x - 22} ${t + 36} q22 -22 44 0 Z" fill="#fff6d6" stroke="#e0c99a" stroke-width="2"/>`).join('')}
+      <rect x="44" y="${t + 16}" width="${[...HM_FLOOR_NAME[f]].length * 32 + 30}" height="52" rx="26" fill="#5a3c28" opacity=".08"/>
       <rect x="44" y="${t + 12}" width="${[...HM_FLOOR_NAME[f]].length * 32 + 30}" height="52" rx="26" fill="#fff" opacity=".95"/>
       <text x="${44 + ([...HM_FLOOR_NAME[f]].length * 32 + 30) / 2}" y="${t + 49}" font-size="33" font-weight="800" text-anchor="middle" fill="#6b5a4c">${HM_FLOOR_NAME[f]}</text>`);
   });
@@ -1463,7 +1482,7 @@ function hmTreeSvg(x, base, d, night, wx) {
   // 這個月有存到錢：冒出新芽和閃光；這個月變少：掉幾片枯葉
   if (mood > 0 && stage >= 1) g.push(`<g class="hb-tree-spark" fill="#fff6a8"><path d="M${x + 52} ${soil - 70} l4 -12 l4 12 l12 4 l-12 4 l-4 12 l-4 -12 l-12 -4 Z"/><path d="M${x - 58} ${soil - 40} l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 Z"/></g>`);
   if (mood < 0) g.push([[-80, -6, 30], [-70, -2, -20], [72, -4, 50]].map(([dx, dy, rot]) => `<ellipse cx="${x + dx}" cy="${base + dy}" rx="9" ry="4.5" fill="#b8894a" transform="rotate(${rot} ${x + dx} ${base + dy})"/>`).join(''));
-  return `<g class="hb-tree">${g.join('')}</g>`;
+  return `<g class="hb-savetree">${g.join('')}</g>`;
 }
 function hmPlaceTreeHit(base) {
   const hit = document.querySelector('#hmScene .hm-tree-hit');
