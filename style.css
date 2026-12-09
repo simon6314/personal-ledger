@@ -580,3 +580,44 @@ main { position: relative; z-index: 1; }
 .hm-actor::before { content: ''; position: absolute; left: 22%; right: 22%; bottom: -1.5%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, rgba(70, 45, 25, .28), rgba(70, 45, 25, 0)); pointer-events: none; }
 .hm-actor.dog::before { left: 15%; right: 15%; }
 .hm-tag { box-shadow: 0 1px 3px rgba(90, 60, 40, .18); border: 1px solid rgba(230, 212, 196, .9); border-radius: 999px; padding: 0 .55em; }
+
+/* ── 固定項目一鍵帶入 ── */
+.pl-fixed { background: #fffaf0; border: 1.5px solid #f3dcb0; border-radius: var(--radius); padding: 12px; margin: 10px 0 4px; }
+.pl-fixed-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.pl-fixed-head small { color: var(--muted); font-size: 12px; }
+.pl-fixed-row { display: grid; grid-template-columns: 1fr 8.6em 6.4em 1.8em; gap: 6px; align-items: center; padding: 6px 0; border-top: 1px dashed #f0dfc0; }
+.pl-fixed-pick { display: flex; gap: 8px; align-items: center; min-width: 0; font-size: 14px; }
+.pl-fixed-pick span { display: flex; flex-direction: column; min-width: 0; }
+.pl-fixed-pick small { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-fixed-row input[type="date"], .pl-fixed-row input[type="number"] { width: 100%; min-width: 0; font-size: 13px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.pl-fixed-hide { border: 0; background: none; color: var(--muted); font-size: 14px; cursor: pointer; padding: 0; }
+.pl-fixed-go { width: 100%; margin-top: 8px; }
+@media (max-width: 420px) { .pl-fixed-row { grid-template-columns: 1fr 6.2em 1.6em; } .pl-fixed-row input[type="date"] { grid-column: 1 / 2; grid-row: 2; } }
+
+/* ── 稱號與成就 ── */
+.pl-ranks { display: grid; gap: 6px; }
+.pl-rank { display: grid; grid-template-columns: 3.2em 6.6em 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 13px; }
+.pl-rank-who { color: var(--muted); grid-row: 1 / 3; }
+.pl-rank b { font-size: 14px; color: #0a7c80; }
+.pl-bar { display: block; height: 7px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.pl-bar em { display: block; height: 100%; background: linear-gradient(90deg, #7fd6d8, #0a9396); border-radius: 4px; }
+.pl-rank small { grid-column: 2 / 4; color: var(--muted); font-size: 11px; }
+.pl-ach-head { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 6px; }
+.pl-replay { font-size: 12px; padding: 4px 10px; }
+.pl-achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.4em, 1fr)); gap: 6px; }
+.pl-ach { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: #f3f1ef; color: #9a918a; border: 1px solid transparent; }
+.pl-ach.on { background: linear-gradient(160deg, #fff7e0, #ffe9c2); color: #6b4a2a; border-color: #f3d28f; box-shadow: 0 2px 6px rgba(200, 140, 40, .15); }
+.pl-ach-ic { font-size: 24px; line-height: 1.1; }
+.pl-ach.on .pl-ach-ic { animation: plPop .5s ease-out; }
+.pl-ach b { font-size: 12.5px; }
+.pl-ach small { font-size: 10.5px; line-height: 1.35; opacity: .85; }
+@keyframes plPop { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+/* ── 月底結算卡片 ── */
+.pl-settle { position: absolute; left: 0; right: 0; top: 9%; z-index: 9500; display: flex; justify-content: center; pointer-events: none; }
+.pl-settle-card { pointer-events: auto; background: #fff; border: 2px solid #f3d28f; border-radius: 16px; padding: 12px 16px; min-width: 62%; box-shadow: 0 8px 24px rgba(90, 60, 40, .25); animation: plDrop .5s cubic-bezier(.2, 1.4, .4, 1); text-align: center; }
+.pl-settle-title { font-weight: 800; font-size: clamp(15px, 4vw, 19px); margin-bottom: 8px; color: #6b4a2a; }
+.pl-settle-grid { display: grid; grid-template-columns: auto auto; gap: 4px 14px; justify-content: center; font-size: clamp(13px, 3.4vw, 15px); margin-bottom: 10px; text-align: left; }
+.pl-settle-grid b { text-align: right; font-variant-numeric: tabular-nums; }
+@keyframes plDrop { from { transform: translateY(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pl-settle-card, .pl-ach.on .pl-ach-ic { animation: none; } }

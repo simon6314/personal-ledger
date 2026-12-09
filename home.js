@@ -1148,7 +1148,7 @@ function hmBuildScene() {
     el.innerHTML = `<span class="hm-fig">${ratio ? `<img src="img/${c.id}.png?v=${HM_IMG_V}" alt="" draggable="false">` : hmPerson(c.look)}</span><span class="hm-tag">${esc(c.name)}</span><span class="hm-bub"></span>`;
     const s = hmSpot(c.seat);
     const a = { ...c, el, figEl: el.querySelector('.hm-fig'), bubEl: el.querySelector('.hm-bub'), pos: [s.x, hmFeet(s.f)], floor: s.f, busy: false };
-    el.addEventListener('click', () => { if (hmData_) { hmSay(c.id, `${c.name}（${c.role}）：${hmLine(c.id, hmData_)}`, 3600); el.classList.add('happy'); setTimeout(() => el.classList.remove('happy'), 900); } });
+    el.addEventListener('click', () => { if (hmData_) { hmSay(c.id, `${c.name}（${(typeof plTitleOf === 'function' && plTitleOf(c.id)) || c.role}）：${hmLine(c.id, hmData_)}`, 3600); el.classList.add('happy'); setTimeout(() => el.classList.remove('happy'), 900); } });
     box.appendChild(el);
     hmActors[c.id] = a;
     hmPlace(a);
@@ -1371,6 +1371,7 @@ function renderHome() {
   hmApplyCold();
   if (!hmRaf) hmRaf = requestAnimationFrame(hmTick);
   if (hmPending.length) setTimeout(hmPlayPending, 800);
+  if (typeof plExtrasRender === 'function') plExtrasRender();   // 固定項目、稱號、成就、月底結算（extras.js）
 
   const bal = d.inc - d.exp;
   const rate = d.inc ? Math.round(bal / d.inc * 100) : null;

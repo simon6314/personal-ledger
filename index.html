@@ -7,7 +7,7 @@
   <title>我的帳本</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261208c">
+  <link rel="stylesheet" href="style.css?v=20261209a">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -42,6 +42,7 @@
     </div>
     <div id="hmScene" class="hm-scene" aria-label="我的帳本辦公室"></div>
     <p class="hm-hint">點一下角色，聽聽他們怎麼說 👆</p>
+    <div id="plFixed" class="hidden"></div>
     <div class="panel-head"><h2 id="hmTitle">本月收支總覽</h2></div>
     <section class="summary">
       <div class="card hm-card" data-card="inc" role="button" tabindex="0"><span>💚 收入 ›</span><strong id="hmInc" class="amt-inc">-</strong></div>
@@ -61,6 +62,8 @@
     <h3 class="section-title">本月轉帳</h3>
     <div id="hmXferList" class="hm-shares hm-box"></div>
     <p id="hmXferNote" class="hm-note"></p>
+    <h3 class="section-title">🎖️ 稱號與成就</h3>
+    <div id="plAch" class="pl-ach-wrap"></div>
     <div id="hmTrendWrap" class="hidden">
       <h3 class="section-title">近幾個月收支</h3>
       <div class="hm-trend"><canvas id="hmTrend"></canvas></div>
@@ -249,6 +252,7 @@
 })();
 </script>
 <script src="app.js?v=2026111801"></script>
-<script src="home.js?v=20261208c"></script>
+<script src="home.js?v=20261209a"></script>
+<script src="extras.js?v=20261209a"></script>
 </body>
 </html>
