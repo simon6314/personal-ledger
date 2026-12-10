@@ -588,10 +588,14 @@ function yearsAvailable() {
 
 let expandedCat = null; // 年度分類目前展開的分類名稱
 function renderAnnual() {
+  // 年份清單：資料是一個月一個月載入的，所以每次都檢查有沒有新的年份（原本只在第一次建立，之後載入的舊年份不會出現）
   const years = yearsAvailable();
-  if (!$('yearSel').options.length) {
-    $('yearSel').innerHTML = years.map(y => `<option value="${y}">${y} 年</option>`).join('');
-    $('yearSel').value = String(new Date().getFullYear());
+  const sel = $('yearSel');
+  const have = [...sel.options].map(o => o.value).join(',');
+  if (have !== years.join(',')) {
+    const keep = sel.value || String(new Date().getFullYear());
+    sel.innerHTML = years.map(y => `<option value="${y}">${y} 年</option>`).join('');
+    sel.value = years.map(String).includes(keep) ? keep : String(new Date().getFullYear());
   }
   const year = Number($('yearSel').value);
   const yr = all.filter(r => r.iso.startsWith(year + '-'));
