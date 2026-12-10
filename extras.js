@@ -307,6 +307,7 @@ function plShowSettleCard(label, m, bal, rate, tree) {
 function plExtrasRender() {
   plRenderFixed();
   if (!allLoaded) return;
+  if (typeof yrRenderEntry === 'function') yrRenderEntry();   // 年度回顧入口（yearreview.js）
   const st = plStats();
   plRenderAch(st);
   setTimeout(() => plSettle(false), 2500);
