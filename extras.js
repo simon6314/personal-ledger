@@ -4,7 +4,7 @@
 // hmShowFloor、hmPop、HM_TREE_STAGES、hmTreeStage、HM_ROOM、HM_SPOTS
 
 const PL_FIXED_HIDDEN = 'pl_fixed_hidden_v1';   // 不再提醒的固定項目
-const PL_RANK_SEEN = 'pl_rank_seen_v1';         // 每位角色上次看到的稱號等級（升職時慶祝）
+const PL_RANK_SEEN = 'pl_rank_seen_v2';         // 每位角色上次看到的稱號等級（升職時慶祝）
 const PL_ACH_SEEN = 'pl_ach_seen_v1';           // 已經看過的成就（新解鎖時提示）
 const PL_SETTLE_SEEN = 'pl_settle_seen_v1';     // 已經播過結算的月份
 const plLoad = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -142,7 +142,24 @@ function plStats() {
   const divYear = divRecs.filter(r => r.iso.startsWith(yr)).reduce((s, r) => s + (Number(r.transfer) || 0), 0);
   const d = typeof hmData_ !== 'undefined' && hmData_ ? hmData_ : {};
   const savings = d.savings == null ? null : d.savings;
+  // 更多成就用的統計
+  const nDays = days.length;
+  const perDay = {}; recs.forEach(r => { perDay[r.iso] = (perDay[r.iso] || 0) + 1; });
+  const maxDay = Math.max(0, ...Object.values(perDay));
+  const cats = new Set(recs.map(r => r.category).filter(Boolean)).size;
+  const accs = new Set(recs.flatMap(r => [r.account, r.toAccount]).filter(Boolean)).size;
+  const notes = recs.filter(r => (r.note || '').trim()).length;
+  const bigExp = recs.reduce((m, r) => Math.max(m, r.type === '轉帳' ? 0 : Number(r.expense) || 0), 0);
+  let lessRun = 0, lessBest = 0;
+  done.forEach((ym, i) => { if (i > 0 && byMonth[ym].exp > 0 && byMonth[ym].exp < byMonth[done[i - 1]].exp) { lessRun++; lessBest = Math.max(lessBest, lessRun); } else lessRun = 0; });
+  const yearsFull = new Set(Object.keys(byMonth).map(ym => ym.slice(0, 4))).size
+    && [...new Set(Object.keys(byMonth).map(ym => ym.slice(0, 4)))].some(y => Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`).every(ym => byMonth[ym]));
+  const newYear = recs.some(r => r.iso.slice(5) === '01-01');
+  const divMonths = new Set(divRecs.filter(r => r.iso.startsWith(yr)).map(r => r.iso.slice(5, 7))).size;
+  const divTotal = divRecs.reduce((s, r) => s + (Number(r.transfer) || 0), 0);
+  const incMax = done.reduce((m, ym) => Math.max(m, byMonth[ym].inc), 0);
   return {
+    nDays, maxDay, cats, accs, notes, bigExp, lessBest, yearsFull, newYear, divMonths, divTotal, incMax,
     total: recs.length,
     months: Object.keys(byMonth).length,
     xfers: recs.filter(r => r.type === '轉帳').length,
@@ -156,12 +173,12 @@ function plStats() {
 
 // ── 2. 角色稱號（依累積的紀錄升職） ─────────────────────────
 const PL_RANKS = {
-  me:    { by: 'posMonths',  unit: '個月結餘為正', ranks: [['創業小老闆', 0], ['老闆', 3], ['大老闆', 6], ['董事長', 12], ['財富自由人', 24]] },
-  book:  { by: 'total',      unit: '筆紀錄',       ranks: [['實習記帳員', 0], ['記帳員', 100], ['資深記帳員', 500], ['記帳主任', 1000], ['傳說帳神', 3000]] },
-  chart: { by: 'months',     unit: '個月的資料',   ranks: [['實習分析員', 0], ['分析員', 3], ['資深分析師', 6], ['首席分析師', 12], ['數據大師', 24]] },
-  stock: { by: 'divCount',   unit: '筆股息',       ranks: [['股市新手', 0], ['存股族', 3], ['資深存股族', 12], ['股息達人', 24], ['傳說股神', 60]] },
-  xfer:  { by: 'xfers',      unit: '筆轉帳',       ranks: [['轉帳新手', 0], ['轉帳專員', 30], ['資深交易員', 100], ['調度主任', 300], ['金流總監', 800]] },
-  dog:   { by: 'bestStreak', unit: '天連續記帳',   ranks: [['小狗狗', 0], ['看門狗', 7], ['招財狗', 30], ['吉祥物', 100], ['傳說神犬', 365]] },
+  me:    { by: 'posMonths',  unit: '個月結餘為正', ranks: [['路邊攤老闆', 0], ['創業小老闆', 1], ['小店長', 2], ['老闆', 3], ['連鎖店老闆', 5], ['大老闆', 6], ['總經理', 9], ['董事長', 12], ['集團總裁', 18], ['財富自由人', 24], ['財富傳說', 36], ['宇宙首富', 60]] },
+  book:  { by: 'total',      unit: '筆紀錄',       ranks: [['實習記帳員', 0], ['見習記帳員', 30], ['記帳員', 100], ['熟練記帳員', 250], ['資深記帳員', 500], ['記帳組長', 750], ['記帳主任', 1000], ['會計經理', 1500], ['財務長', 2000], ['傳說帳神', 3000], ['帳本之神', 5000], ['永恆帳神', 10000]] },
+  chart: { by: 'months',     unit: '個月的資料',   ranks: [['實習分析員', 0], ['助理分析員', 2], ['分析員', 3], ['資深分析員', 4], ['分析師', 6], ['資深分析師', 9], ['首席分析師', 12], ['研究主任', 18], ['數據大師', 24], ['預言家', 36], ['時光觀測者', 60]] },
+  stock: { by: 'divCount',   unit: '筆股息',       ranks: [['股市新手', 0], ['存股小白', 1], ['存股族', 3], ['穩健存股族', 6], ['資深存股族', 12], ['股息獵人', 18], ['股息達人', 24], ['現金流大師', 36], ['傳說股神', 60], ['股海之王', 100]] },
+  xfer:  { by: 'xfers',      unit: '筆轉帳',       ranks: [['轉帳新手', 0], ['轉帳學徒', 10], ['轉帳專員', 30], ['資深專員', 60], ['交易員', 100], ['資深交易員', 150], ['調度主任', 300], ['資金經理', 500], ['金流總監', 800], ['央行總裁', 1500]] },
+  dog:   { by: 'bestStreak', unit: '天連續記帳',   ranks: [['小狗狗', 0], ['乖狗狗', 3], ['看門狗', 7], ['巡邏犬', 14], ['招財狗', 30], ['幸運犬', 60], ['吉祥物', 100], ['守護神犬', 180], ['傳說神犬', 365], ['天狗', 730]] },
 };
 function plRankOf(id, st) {
   const R = PL_RANKS[id];
@@ -169,7 +186,7 @@ function plRankOf(id, st) {
   const v = st[R.by] || 0;
   let i = 0; R.ranks.forEach(([, t], k) => { if (v >= t) i = k; });
   const next = R.ranks[i + 1];
-  return { idx: i, title: R.ranks[i][0], value: v, next: next ? { title: next[0], need: next[1] - v } : null, unit: R.unit };
+  return { idx: i, levels: R.ranks.length, title: R.ranks[i][0], value: v, next: next ? { title: next[0], need: next[1] - v } : null, unit: R.unit };
 }
 // 點角色時的名稱（home.js 會呼叫）
 function plTitleOf(id) {
@@ -180,25 +197,60 @@ function plTitleOf(id) {
 
 // ── 3. 成就 ─────────────────────────────────────────────────
 const PL_ACHS = [
+  // 記帳量
   { id: 'first', icon: '✍️', name: '第一筆', desc: '記下第一筆帳', ok: s => s.total >= 1 },
   { id: 'r100', icon: '📒', name: '百筆達成', desc: '累積 100 筆紀錄', ok: s => s.total >= 100, prog: s => [s.total, 100] },
   { id: 'r500', icon: '📚', name: '記帳狂熱', desc: '累積 500 筆紀錄', ok: s => s.total >= 500, prog: s => [s.total, 500] },
   { id: 'r1000', icon: '🏛️', name: '千筆帳本', desc: '累積 1,000 筆紀錄', ok: s => s.total >= 1000, prog: s => [s.total, 1000] },
+  { id: 'r3000', icon: '🗄️', name: '帳本圖書館', desc: '累積 3,000 筆紀錄', ok: s => s.total >= 3000, prog: s => [s.total, 3000] },
+  { id: 'r5000', icon: '🏯', name: '帳本博物館', desc: '累積 5,000 筆紀錄', ok: s => s.total >= 5000, prog: s => [s.total, 5000] },
+  { id: 'busy10', icon: '⚡', name: '忙碌的一天', desc: '同一天記了 10 筆', ok: s => s.maxDay >= 10, prog: s => [s.maxDay, 10] },
+  { id: 'note50', icon: '📝', name: '備註控', desc: '50 筆紀錄有寫備註', ok: s => s.notes >= 50, prog: s => [s.notes, 50] },
+  { id: 'cat10', icon: '🗂️', name: '分類達人', desc: '用過 10 種分類', ok: s => s.cats >= 10, prog: s => [s.cats, 10] },
+  { id: 'acc5', icon: '🏦', name: '帳戶收藏家', desc: '用過 5 個帳戶', ok: s => s.accs >= 5, prog: s => [s.accs, 5] },
+  // 持續
   { id: 'streak7', icon: '🔥', name: '一週不間斷', desc: '連續 7 天都有記帳', ok: s => s.bestStreak >= 7, prog: s => [s.bestStreak, 7] },
   { id: 'streak30', icon: '🌟', name: '整月不間斷', desc: '連續 30 天都有記帳', ok: s => s.bestStreak >= 30, prog: s => [s.bestStreak, 30] },
+  { id: 'streak100', icon: '💯', name: '百日不間斷', desc: '連續 100 天都有記帳', ok: s => s.bestStreak >= 100, prog: s => [s.bestStreak, 100] },
+  { id: 'streak365', icon: '👑', name: '一整年不間斷', desc: '連續 365 天都有記帳', ok: s => s.bestStreak >= 365, prog: s => [s.bestStreak, 365] },
   { id: 'fullmonth', icon: '🗓️', name: '全勤月', desc: '某個月每一天都有記帳', ok: s => s.fullMonth },
+  { id: 'days100', icon: '📆', name: '百日紀錄', desc: '累積 100 天有記帳', ok: s => s.nDays >= 100, prog: s => [s.nDays, 100] },
+  { id: 'days365', icon: '🎂', name: '三百六十五天', desc: '累積 365 天有記帳', ok: s => s.nDays >= 365, prog: s => [s.nDays, 365] },
+  { id: 'm12', icon: '🧭', name: '記帳一週年', desc: '累積 12 個月的資料', ok: s => s.months >= 12, prog: s => [s.months, 12] },
+  { id: 'm24', icon: '🏔️', name: '記帳兩週年', desc: '累積 24 個月的資料', ok: s => s.months >= 24, prog: s => [s.months, 24] },
+  { id: 'fullyear', icon: '📅', name: '完整的一年', desc: '同一年 1～12 月都有紀錄', ok: s => s.yearsFull },
+  { id: 'newyear', icon: '🎆', name: '新年第一筆', desc: '在 1 月 1 日記帳', ok: s => s.newYear },
+  // 存錢
   { id: 'pos1', icon: '🌱', name: '有存到錢', desc: '某個月結餘為正', ok: s => s.posMonths >= 1 },
   { id: 'pos3', icon: '🌿', name: '連續三個月', desc: '連續 3 個月結餘為正', ok: s => s.posBest >= 3, prog: s => [s.posBest, 3] },
+  { id: 'pos6', icon: '🍀', name: '半年都有存', desc: '連續 6 個月結餘為正', ok: s => s.posBest >= 6, prog: s => [s.posBest, 6] },
   { id: 'pos12', icon: '🌳', name: '存錢一整年', desc: '連續 12 個月結餘為正', ok: s => s.posBest >= 12, prog: s => [s.posBest, 12] },
+  { id: 'pos24', icon: '🏰', name: '存錢兩整年', desc: '連續 24 個月結餘為正', ok: s => s.posBest >= 24, prog: s => [s.posBest, 24] },
   { id: 'rate20', icon: '🐷', name: '儲蓄率 20%', desc: '某個月儲蓄率達到 20%', ok: s => s.bestRate >= 0.2 },
   { id: 'rate40', icon: '💎', name: '儲蓄率 40%', desc: '某個月儲蓄率達到 40%', ok: s => s.bestRate >= 0.4 },
+  { id: 'rate60', icon: '🚀', name: '儲蓄率 60%', desc: '某個月儲蓄率達到 60%', ok: s => s.bestRate >= 0.6 },
   { id: 'less', icon: '✂️', name: '比上月省', desc: '某個月支出比前一個月少', ok: s => s.lessThanPrev },
+  { id: 'less3', icon: '📉', name: '越來越省', desc: '連續 3 個月支出一個月比一個月少', ok: s => s.lessBest >= 3, prog: s => [s.lessBest, 3] },
+  { id: 'inc100k', icon: '💵', name: '月入十萬', desc: '某個月收入超過 10 萬', ok: s => s.incMax >= 100000 },
+  { id: 'big10k', icon: '🛍️', name: '豪氣一擲', desc: '單筆支出超過 1 萬', ok: s => s.bigExp >= 10000 },
+  // 存錢樹
+  { id: 'tree1', icon: '🌱', name: '發芽了', desc: '存錢樹發芽（1 萬）', ok: s => s.stage >= 1 },
+  { id: 'tree2', icon: '🪴', name: '小苗', desc: '存錢樹長成小苗（5 萬）', ok: s => s.stage >= 2 },
   { id: 'tree3', icon: '🌳', name: '小樹成形', desc: '存錢樹長成小樹（10 萬）', ok: s => s.stage >= 3 },
+  { id: 'tree4', icon: '🌲', name: '大樹', desc: '存錢樹長成大樹（30 萬）', ok: s => s.stage >= 4 },
   { id: 'tree5', icon: '🌸', name: '存錢樹開花', desc: '存錢樹開花（50 萬）', ok: s => s.stage >= 5 },
   { id: 'tree6', icon: '💰', name: '金果實', desc: '存錢樹結出金果實（100 萬）', ok: s => s.stage >= 6 },
+  // 股息
   { id: 'div1', icon: '🐢', name: '第一筆股息', desc: '收到第一筆股息', ok: s => s.divCount >= 1 },
+  { id: 'div12', icon: '🧺', name: '一打股息', desc: '累積收到 12 筆股息', ok: s => s.divCount >= 12, prog: s => [s.divCount, 12] },
   { id: 'div10k', icon: '🏆', name: '股息破萬', desc: '今年股息超過 1 萬', ok: s => s.divYear >= 10000, prog: s => [s.divYear, 10000] },
+  { id: 'div50k', icon: '🥇', name: '股息五萬', desc: '今年股息超過 5 萬', ok: s => s.divYear >= 50000, prog: s => [s.divYear, 50000] },
+  { id: 'divAll100k', icon: '🏦', name: '累積股息十萬', desc: '股息累計超過 10 萬', ok: s => s.divTotal >= 100000, prog: s => [s.divTotal, 100000] },
+  { id: 'divMonthly', icon: '📬', name: '月月領息', desc: '今年有 6 個月都收到股息', ok: s => s.divMonths >= 6, prog: s => [s.divMonths, 6] },
+  // 轉帳
+  { id: 'x100', icon: '🔁', name: '百次調度', desc: '累積 100 筆轉帳', ok: s => s.xfers >= 100, prog: s => [s.xfers, 100] },
 ];
+let plAchAll = false;
 function plRenderAch(st) {
   const box = document.getElementById('plAch');
   if (!box) return;
@@ -207,10 +259,13 @@ function plRenderAch(st) {
   const fresh = got.filter(a => !seen.has(a.id));
   if (fresh.length && seen.size) {
     // 第一次開啟時不提示（避免一次跳一堆），之後新解鎖的才提示
-    toast(`🏅 解鎖成就：${fresh.map(a => a.name).join('、')}`);
+    toast(fresh.length > 3 ? `🏅 一口氣解鎖 ${fresh.length} 個成就！` : `🏅 解鎖成就：${fresh.map(a => a.name).join('、')}`);
     if (typeof hmSay === 'function') { hmSay('me', `解鎖成就「${fresh[0].name}」！🎉`, 3200); hmJoy('me', 1200); }
   }
   plSave(PL_ACH_SEEN, got.map(a => a.id));
+  // 預設只顯示已解鎖的，加上最接近解鎖的幾個
+  const near = new Set(PL_ACHS.filter(a => !a.ok(st) && a.prog).map(a => { const [v, t] = a.prog(st); return [a.id, v / t]; })
+    .sort((x, y) => y[1] - x[1]).slice(0, 6).map(x => x[0]));
   const ids = ['me', 'book', 'chart', 'stock', 'xfer', 'dog'];
   const names = Object.fromEntries((typeof HM_ACTORS !== 'undefined' ? HM_ACTORS : []).map(a => [a.id, a.name]));
   const rankSeen = plLoad(PL_RANK_SEEN, null);
@@ -219,7 +274,7 @@ function plRenderAch(st) {
     const r = plRankOf(id, st);
     rankNow[id] = r.idx;
     const pct = r.next ? Math.min(100, Math.round(r.value / (r.value + r.next.need) * 100)) : 100;
-    return `<div class="pl-rank"><span class="pl-rank-who">${esc(names[id] || id)}</span><b>${esc(r.title)}</b>
+    return `<div class="pl-rank"><span class="pl-rank-who">${esc(names[id] || id)}</span><b>${esc(r.title)}<span class="pl-lv">Lv.${r.idx + 1}</span></b>
       <i class="pl-bar"><em style="width:${pct}%"></em></i>
       <small>${r.next ? `再 ${r.next.need.toLocaleString('zh-TW')} ${r.unit} → ${esc(r.next.title)}` : '已經是最高職位 👑'}</small></div>`;
   }).join('');
@@ -233,11 +288,13 @@ function plRenderAch(st) {
   box.innerHTML = `
     <div class="pl-ranks">${rows}</div>
     <div class="pl-ach-head"><b>🏅 成就 ${got.length} / ${PL_ACHS.length}</b><button type="button" class="btn ghost pl-replay" id="plReplay">🎬 重播上月結算</button></div>
-    <div class="pl-achs">${PL_ACHS.map(a => {
+    <div class="pl-achs${plAchAll ? '' : ' short'}">${PL_ACHS.map(a => {
       const on = a.ok(st);
       const p = !on && a.prog ? a.prog(st) : null;
-      return `<div class="pl-ach${on ? ' on' : ''}" title="${esc(a.desc)}"><span class="pl-ach-ic">${on ? a.icon : '🔒'}</span><b>${esc(a.name)}</b><small>${esc(a.desc)}${p ? `<br>${Math.min(p[0], p[1]).toLocaleString('zh-TW')} / ${p[1].toLocaleString('zh-TW')}` : ''}</small></div>`;
-    }).join('')}</div>`;
+      return `<div class="pl-ach${on ? ' on' : ''}${!on && near.has(a.id) ? ' near' : ''}" title="${esc(a.desc)}"><span class="pl-ach-ic">${on ? a.icon : '🔒'}</span><b>${esc(a.name)}</b><small>${esc(a.desc)}${p ? `<br>${Math.min(p[0], p[1]).toLocaleString('zh-TW')} / ${p[1].toLocaleString('zh-TW')}` : ''}</small></div>`;
+    }).join('')}</div>
+    <button type="button" class="btn ghost pl-ach-more" id="plAchMore">${plAchAll ? '收起來' : `看全部 ${PL_ACHS.length} 個成就（還有 ${PL_ACHS.length - got.length} 個沒解鎖）`}</button>`;
+  document.getElementById('plAchMore').addEventListener('click', () => { plAchAll = !plAchAll; plRenderAch(st); });
   document.getElementById('plReplay').addEventListener('click', () => plSettle(true));
 }
 
