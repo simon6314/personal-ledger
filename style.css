@@ -695,3 +695,7 @@ body.yr-lock { overflow: hidden; }
 .yr-awards div:nth-child(2) { animation-delay: .15s; } .yr-awards div:nth-child(3) { animation-delay: .3s; } .yr-awards div:nth-child(4) { animation-delay: .45s; }
 .yr-awards small { font-size: 12px; color: #8a6a9a; } .yr-awards b { font-size: 17px; }
 @media (prefers-reduced-motion: reduce) { .yr-slide, .yr-char, .yr-bars em, .yr-chart i, .yr-awards div, .yr-tree-ic.big { animation: none !important; } }
+
+.pl-fixed-head { position: relative; padding-right: 72px; }
+.pl-fixed-all { position: absolute; top: 0; right: 0; border: 1px solid #0a7c80; background: #fff; color: #0a7c80; border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.pl-fixed-go:disabled { opacity: .55; }

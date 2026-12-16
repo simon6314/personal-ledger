@@ -55,14 +55,14 @@ function plRenderFixed() {
   box.classList.remove('hidden');
   const icon = t => (t === '收入' ? '💚' : t === '轉帳' ? '🔁' : '🧾');
   box.innerHTML = `<div class="pl-fixed">
-    <div class="pl-fixed-head"><b>📌 這個月還沒記的固定項目</b><small>依前幾個月自動找出，金額可以改</small></div>
+    <div class="pl-fixed-head"><b>📌 這個月還沒記的固定項目</b><small>依前幾個月自動找出，勾選要記的項目，金額可以改</small><button type="button" class="pl-fixed-all" id="plFixedAll">全選</button></div>
     ${list.map((c, i) => `<div class="pl-fixed-row" data-i="${i}">
-      <label class="pl-fixed-pick"><input type="checkbox" checked data-pick="${i}"><span>${icon(c.rec.type)} ${esc(c.rec.item)}<small>${esc(c.rec.type === '轉帳' ? `${c.rec.account} → ${c.rec.toAccount}` : `${c.rec.account}${c.rec.category ? '・' + c.rec.category : ''}`)}</small></span></label>
+      <label class="pl-fixed-pick"><input type="checkbox" data-pick="${i}"><span>${icon(c.rec.type)} ${esc(c.rec.item)}<small>${esc(c.rec.type === '轉帳' ? `${c.rec.account} → ${c.rec.toAccount}` : `${c.rec.account}${c.rec.category ? '・' + c.rec.category : ''}`)}</small></span></label>
       <input type="date" value="${c.date}" data-date="${i}" aria-label="日期">
       <input type="number" inputmode="numeric" min="0" value="${c.amount}" data-amt="${i}" aria-label="金額">
       <button type="button" class="pl-fixed-hide" data-hide="${i}" title="不再提醒這個項目">✕</button>
     </div>`).join('')}
-    <button type="button" class="btn primary pl-fixed-go" id="plFixedGo">記錄勾選的項目</button>
+    <button type="button" class="btn primary pl-fixed-go" id="plFixedGo" disabled>先勾選要記的項目</button>
   </div>`;
   box.querySelectorAll('[data-hide]').forEach(b => b.addEventListener('click', () => {
     const c = list[+b.dataset.hide];
@@ -71,6 +71,15 @@ function plRenderFixed() {
     toast(`之後不再提醒「${c.rec.item}」`);
     plRenderFixed();
   }));
+  // 預設不勾，勾了幾項按鈕就顯示幾項
+  const picks = () => [...box.querySelectorAll('[data-pick]')];
+  const sync = () => {
+    const n = picks().filter(x => x.checked).length, go = document.getElementById('plFixedGo');
+    go.disabled = !n; go.textContent = n ? `記錄勾選的 ${n} 項` : '先勾選要記的項目';
+    document.getElementById('plFixedAll').textContent = n === picks().length ? '全不選' : '全選';
+  };
+  box.querySelectorAll('[data-pick]').forEach(x => x.addEventListener('change', sync));
+  document.getElementById('plFixedAll').addEventListener('click', () => { const all = picks().every(x => x.checked); picks().forEach(x => { x.checked = !all; }); sync(); });
   document.getElementById('plFixedGo').addEventListener('click', () => plSaveFixed(list, box));
 }
 async function plSaveFixed(list, box) {
